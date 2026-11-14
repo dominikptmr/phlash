@@ -37,7 +37,7 @@ Put this into `~/.config/phlash/config`:
 # jump back and forth between the last two used spaces
 hyper : space back
 # cycle through tabs
-shift + hyper : tab next
+shift - hyper : tab next
 
 # jump to Safari if open, press again to cycle through its tabs
 hyper - s : app Safari
@@ -96,15 +96,21 @@ are swapped compared to US.
 
 ### Triggers
 
+Triggers and [shortcuts](#shortcuts) join modifiers and the key with `-`:
+
+- spaces around `-` are optional: `hyper - shift - s` is `hyper-shift-s`
+- modifiers can be in any order, the key comes last
+- `--` at the end is the minus key: `hyper - -`, `cmd--`
+
 **Key combo**: hold Hyper, optionally with more modifiers, and press a key.
 
 ```
-hyper [+ <mod> ...] - <key> : <action>
+hyper [- <mod> ...] - <key> : <action>
 ```
 
 ```
 hyper - s : app Safari
-hyper + shift - s : app Mail
+hyper - shift - s : app Mail
 hyper - - : space back
 ```
 
@@ -115,14 +121,14 @@ hyper - - : space back
 **Tap**: press and release without pressing another key, within `tap-ms`.
 
 ```
-[<mod> + ...] hyper : <action>
+[<mod> - ...] hyper : <action>
 <modifier> : <action>
 ```
 
 ```
 hyper : space back
-cmd + hyper : space cycle
-cmd + shift + hyper : space cycle prev
+cmd - hyper : space cycle
+cmd - shift - hyper : space cycle prev
 shift : tab next
 rcmd : app Ghostty
 ```
@@ -130,7 +136,7 @@ rcmd : app Ghostty
 - Hyper can be tapped while holding `cmd` `opt` `ctrl` `shift`; each
   combination is its own trigger
 - a single modifier must be tapped alone, with no other key, modifier or mouse
-  click in between; it still reaches the app, so shortcuts like cmd+c keep
+  click in between; it still reaches the app, so shortcuts like cmd-c keep
   working
 - a one-side line (`rcmd`) wins over an either-side line (`cmd`) for the same key
 
@@ -140,20 +146,20 @@ A key with modifiers that phlash types into the app in front, used by `key`
 and `set tab`.
 
 ```
-[<mod>+...]<key>
+[<mod>-...]<key>
 ```
 
 ```
-cmd+t
-ctrl+shift+tab
-ctrl+right
+cmd-t
+ctrl-shift-tab
+ctrl-right
+cmd--
 ```
 
-- modifiers are `cmd` `opt` `ctrl` `shift`, joined with `+`
-- `cmd++` is cmd and the plus key
+- modifiers are `cmd` `opt` `ctrl` `shift`, joined like [triggers](#triggers)
 - for `tab prev` phlash reverses the next-tab shortcut: arrow keys flip
-  (`ctrl+right` → `ctrl+left`), any other shortcut gets shift added or removed
-  (`ctrl+tab` → `ctrl+shift+tab`)
+  (`ctrl-right` → `ctrl-left`), any other shortcut gets shift added or removed
+  (`ctrl-tab` → `ctrl-shift-tab`)
 
 ### Actions
 
@@ -203,15 +209,15 @@ stay open while you keep going:
 
 | Setting | Default | Does |
 |---|---|---|
-| `set tab <shortcut>` | `ctrl+tab` | next-tab shortcut for all apps |
+| `set tab <shortcut>` | `ctrl-tab` | next-tab shortcut for all apps |
 | `set tab <shortcut> for <name> [\| <name> ...]` | | next-tab shortcut for these apps |
 | `set tab none for <name> [\| <name> ...]` | | no tab switching in these apps |
 | `set tap-ms <50-1000>` | `300` | how fast a tap must be released, in ms |
 | `set app-window-mod <mods> \| none` | `none` | Hyper + these + an app key cycles that line's windows |
 
 ```
-set tab ctrl+tab
-set tab ctrl+right for WebStorm | PhpStorm | CLion
+set tab ctrl-tab
+set tab ctrl-right for WebStorm | PhpStorm | CLion
 set tab none for Finder
 set tap-ms 200
 set app-window-mod cmd
@@ -226,22 +232,22 @@ set app-window-mod cmd
 ### Example
 
 ```
-set tab ctrl+right for WebStorm | CLion
+set tab ctrl-right for WebStorm | CLion
 set app-window-mod cmd
 
 hyper : space back
-cmd + hyper : space cycle
-cmd + shift + hyper : space cycle prev
-opt + hyper : tab next
-opt + shift + hyper : tab prev
-ctrl + hyper : window next
+cmd - hyper : space cycle
+cmd - shift - hyper : space cycle prev
+opt - hyper : tab next
+opt - shift - hyper : tab prev
+ctrl - hyper : window next
 shift : tab next
 
 hyper - a : desktop
 hyper - s : app Zen | Google Chrome
 hyper - d : app WebStorm | CLion | Visual Studio Code
 hyper - f : app Claude | ChatGPT
-hyper - tab : key cmd+t
+hyper - tab : key cmd-t
 ```
 
 ## Usage

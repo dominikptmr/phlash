@@ -86,72 +86,64 @@ static bool parse_mod(const char *s, CGEventFlags *mods) {
     return false;
 }
 
-static const char *parse_key_trigger(char *s, struct binding *b) {
-    // key is the last word so "hyper - -" binds minus
-    char *key = s + strlen(s);
-    while (key > s && !isspace((unsigned char)key[-1])) key--;
-    if (key == s) return "expected 'hyper - key'";
-    int code = parse_key(key);
-    if (code < 0) return "unknown key";
-    b->keycode = (uint16_t)code;
+struct parsed_combo {
+    CGEventFlags mods;
+    int hypers;
+    int keycode;
+};
 
-    key[-1] = '\0';
-    char *prefix = trim(s);
-    size_t len = strlen(prefix);
-    if (len == 0 || prefix[len - 1] != '-') return "expected '-' before the key";
-    prefix[len - 1] = '\0';
+#define COMBO_WORDS_MAX 8
 
-    b->mods = 0;
-    bool first = true;
-    for (char *word = strtok(prefix, "+"); word; word = strtok(NULL, "+"), first = false) {
-        word = trim(word);
-        if (first) {
-            if (strcmp(word, "hyper") != 0) return "combo must start with 'hyper'";
-        } else if (!parse_mod(word, &b->mods)) {
-            return "unknown modifier";
+static const char *parse_combo(char *s, struct parsed_combo *out) {
+    char *words[COMBO_WORDS_MAX];
+    size_t n = 0;
+    for (char *w = strsep(&s, "-"); w; w = strsep(&s, "-")) {
+        if (n == COMBO_WORDS_MAX) return "too many parts";
+        words[n++] = trim(w);
+    }
+
+    *out = (struct parsed_combo){.keycode = -1};
+    if (n >= 2 && !*words[n - 1] && !*words[n - 2]) {
+        out->keycode = parse_key("-");
+        if (out->keycode < 0) return "unknown key";
+        n -= 2;
+    }
+    for (size_t i = 0; i < n; i++) {
+        const char *w = words[i];
+        if (!*w) return "missing modifier or key";
+        if (strcmp(w, "hyper") == 0) {
+            out->hypers++;
+        } else if (!parse_mod(w, &out->mods)) {
+            if (i != n - 1 || out->keycode >= 0) return "unknown modifier";
+            out->keycode = parse_key(w);
+            if (out->keycode < 0) return "unknown key";
         }
     }
-    if (first) return "combo must start with 'hyper'";
     return NULL;
 }
 
-static const char *parse_tap_trigger(char *s, struct binding *b) {
-    b->tap = true;
-    b->mods = 0;
-    if (!strchr(s, '+') && strcmp(s, "hyper") != 0) {
-        if (!keys_tap_modifier(s, b->tap_keycodes)) return "unknown key to tap";
-        b->tap_modifier = true;
+static const char *parse_trigger(char *s, struct binding *b) {
+    if (keys_tap_modifier(s, b->tap_keycodes)) {
+        b->tap = b->tap_modifier = true;
         return NULL;
     }
-    int hypers = 0;
-    for (char *word = strtok(s, "+"); word; word = strtok(NULL, "+")) {
-        word = trim(word);
-        if (strcmp(word, "hyper") == 0) hypers++;
-        else if (!parse_mod(word, &b->mods)) return "unknown modifier";
-    }
-    return hypers == 1 ? NULL : "a tap needs exactly one 'hyper'";
+    struct parsed_combo c;
+    const char *err = parse_combo(s, &c);
+    if (err) return err;
+    if (c.hypers != 1) return "a trigger needs exactly one 'hyper'";
+    b->mods = c.mods;
+    b->tap = c.keycode < 0;
+    if (!b->tap) b->keycode = (uint16_t)c.keycode;
+    return NULL;
 }
 
-static const char *parse_trigger(char *s, struct binding *b) {
-    return strchr(s, '-') ? parse_key_trigger(s, b) : parse_tap_trigger(s, b);
-}
-
-static const char *parse_combo_keys(char *s, struct combo *c) {
-    c->mods = 0;
-    char *key = strrchr(s, '+');
-    if (key && key[1] == '\0' && key > s && key[-1] == '+') key--;  // "cmd++"
-    char *mods = s;
-    if (key) {
-        *key++ = '\0';
-        for (char *mod = strtok(mods, "+"); mod; mod = strtok(NULL, "+")) {
-            if (!parse_mod(trim(mod), &c->mods)) return "unknown modifier in shortcut";
-        }
-    } else {
-        key = s;
-    }
-    int code = parse_key(trim(key));
-    if (code < 0) return "unknown key in shortcut";
-    c->keycode = (uint16_t)code;
+static const char *parse_shortcut(char *s, struct combo *out) {
+    struct parsed_combo c;
+    const char *err = parse_combo(s, &c);
+    if (err) return err;
+    if (c.hypers) return "a shortcut can't contain 'hyper'";
+    if (c.keycode < 0) return "a shortcut needs a key";
+    *out = (struct combo){.keycode = (uint16_t)c.keycode, .mods = c.mods};
     return NULL;
 }
 
@@ -170,7 +162,7 @@ static const char *add_app_tab(struct config *config, const char *name, const st
 
 static const char *parse_tab(char *value, struct config *config) {
     char *names = strstr(value, " for ");
-    if (!names) return parse_combo_keys(value, &config->default_tab);
+    if (!names) return parse_shortcut(value, &config->default_tab);
     *names = '\0';
     names = trim(names + 5);
 
@@ -179,7 +171,7 @@ static const char *parse_tab(char *value, struct config *config) {
     if (strcmp(shortcut, "none") == 0) {
         t.none = true;
     } else {
-        const char *err = parse_combo_keys(shortcut, &t.tab);
+        const char *err = parse_shortcut(shortcut, &t.tab);
         if (err) return err;
     }
     for (char *name = strsep(&names, "|"); name; name = strsep(&names, "|")) {
@@ -251,9 +243,9 @@ static const char *parse_action(char *s, struct binding *b) {
         return parse_apps(arg, b);
     }
     if (strcmp(verb, "key") == 0) {
-        if (*arg == '\0') return "key needs a shortcut, like cmd+t";
+        if (*arg == '\0') return "key needs a shortcut, like cmd-t";
         b->action = ACTION_KEY;
-        return parse_combo_keys(arg, &b->key);
+        return parse_shortcut(arg, &b->key);
     }
     if (strcmp(verb, "exec") == 0) {
         if (*arg == '\0') return "exec needs a command";
@@ -280,11 +272,11 @@ static const char *parse_setting(char *s, struct config *config) {
     if (strcmp(name, "app-window-mod") == 0) {
         config->app_window_mods = 0;
         if (strcmp(value, "none") == 0) return NULL;
-        for (char *mod = strtok(value, "+"); mod; mod = strtok(NULL, "+")) {
-            if (!parse_mod(trim(mod), &config->app_window_mods)) {
-                return "app-window-mod needs modifiers (cmd, opt+shift, ...) or none";
-            }
+        struct parsed_combo c;
+        if (parse_combo(value, &c) || c.hypers || c.keycode >= 0) {
+            return "app-window-mod needs modifiers (cmd, opt-shift, ...) or none";
         }
+        config->app_window_mods = c.mods;
         return NULL;
     }
     return "unknown setting (tab, tap-ms, app-window-mod)";

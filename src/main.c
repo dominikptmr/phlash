@@ -97,7 +97,7 @@ static bool print_mods(CGEventFlags mods, const char *separator) {
 }
 
 static void print_combo(const struct combo *c) {
-    if (print_mods(c->mods, "+")) printf("+");
+    if (print_mods(c->mods, "-")) printf("-");
     print_key(c->keycode);
 }
 
@@ -105,13 +105,13 @@ static void print_binding(const struct binding *b) {
     if (b->tap_modifier) {
         printf("%s : ", keys_tap_modifier_name(b->tap_keycodes));
     } else if (b->tap) {
-        if (print_mods(b->mods, " + ")) printf(" + ");
+        if (print_mods(b->mods, " - ")) printf(" - ");
         printf("hyper : ");
     } else {
         printf("hyper");
         if (b->mods) {
-            printf(" + ");
-            print_mods(b->mods, " + ");
+            printf(" - ");
+            print_mods(b->mods, " - ");
         }
         printf(" - ");
         print_key(b->keycode);
@@ -149,7 +149,7 @@ static void print_settings(const struct config *c) {
         printf(" for %s", c->app_tabs[i].name);
     }
     printf("\nset tap-ms %d\nset app-window-mod ", c->tap_ms);
-    if (!print_mods(c->app_window_mods, "+")) printf("none");
+    if (!print_mods(c->app_window_mods, "-")) printf("none");
     printf("\n");
 }
 
