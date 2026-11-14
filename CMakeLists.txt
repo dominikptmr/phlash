@@ -51,6 +51,6 @@ target_link_libraries(phlash PRIVATE
         "-framework ApplicationServices")
 
 add_custom_command(TARGET phlash POST_BUILD
-        COMMAND codesign --force --sign "${PHLASH_SIGN_IDENTITY}"
+        COMMAND codesign --force --options runtime --sign "${PHLASH_SIGN_IDENTITY}"
                 --identifier phlash $<TARGET_FILE:phlash>
         VERBATIM)

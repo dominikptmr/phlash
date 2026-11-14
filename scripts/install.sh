@@ -59,7 +59,7 @@ mkdir -p "$(dirname "$BIN")" "$(dirname "$PLIST")" "$(dirname "$LOG")"
 # replace not overwrite since the kernel caches signatures per file
 cp "$BUILD/phlash" "$BIN.new"
 # re-sign since CMake only signs on relink
-codesign --force --sign "$IDENTITY" --identifier phlash "$BIN.new"
+codesign --force --options runtime --sign "$IDENTITY" --identifier phlash "$BIN.new"
 mv -f "$BIN.new" "$BIN"
 
 sed -e "s|@BIN@|$BIN|g" -e "s|@LOG@|$LOG|g" launchd/$LABEL.plist > "$PLIST"
