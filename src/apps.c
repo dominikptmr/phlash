@@ -254,7 +254,7 @@ void apps_focus(const struct config *config, const struct binding *b) {
     }
     const struct combo *tab = tab_for(config, pid);
     if (tab) {
-        debugf("app: %s is in front, next tab", front);
+        debugf("app: %s is in focus, next tab", front);
         send_tab(tab, 0);
     }
 }
@@ -377,5 +377,5 @@ void apps_cycle_window(bool reverse) {
     size_t space_count = spaces_get(spaces);
     struct ordered list[WINDOWS_MAX];
     size_t n = add_windows(list, 0, pid, NULL, 0, spaces, space_count);
-    cycle_windows(list, n, pid, "app in front", reverse);
+    cycle_windows(list, n, pid, "app in focus", reverse);
 }
