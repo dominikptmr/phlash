@@ -21,6 +21,10 @@ Space switching uses
 1. Run `scripts/install.sh`. When `codesign` asks to use the `phlash-cert` key,
    click **Always Allow**.
 2. System Settings → Privacy & Security → Accessibility: enable `phlash`.
+3. Optional, to run `phlash` from terminal: add `~/.local/bin` to your PATH once
+   ```
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc`
+   ```
 
 The install creates an empty `~/.config/phlash/config`.
 
