@@ -40,10 +40,12 @@ target_compile_options(phlash PRIVATE
         -Wall -Wextra -Wpedantic
         $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 target_link_options(phlash PRIVATE
+        -F/System/Library/PrivateFrameworks
         $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 
 target_link_libraries(phlash PRIVATE
         iss
+        "-framework SkyLight"
         "-framework Carbon"
         "-framework IOKit"
         "-framework CoreFoundation"

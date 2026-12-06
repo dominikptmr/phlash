@@ -6,6 +6,7 @@
 
 #include <ApplicationServices/ApplicationServices.h>
 #include <CoreFoundation/CoreFoundation.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 typedef int CGSConnectionID;
@@ -19,6 +20,14 @@ extern CFArrayRef CGSCopyManagedDisplaySpaces(CGSConnectionID cid, CFStringRef d
 extern CFArrayRef CGSCopySpacesForWindows(CGSConnectionID cid, int mask, CFArrayRef windows);
 
 extern uint64_t CGSGetActiveSpace(CGSConnectionID cid);
+
+// parent and tags of windows, only in SkyLight itself
+extern CFTypeRef SLSWindowQueryWindows(CGSConnectionID cid, CFArrayRef windows, int count);
+extern CFTypeRef SLSWindowQueryResultCopyWindows(CFTypeRef query);
+extern bool SLSWindowIteratorAdvance(CFTypeRef iterator);
+extern uint32_t SLSWindowIteratorGetWindowID(CFTypeRef iterator);
+extern uint32_t SLSWindowIteratorGetParentID(CFTypeRef iterator);
+extern uint64_t SLSWindowIteratorGetTags(CFTypeRef iterator);
 
 extern AXError _AXUIElementGetWindow(AXUIElementRef element, uint32_t *window_id);
 
