@@ -16,4 +16,8 @@ struct window {
 
 size_t windows_get(struct window out[WINDOWS_MAX]);
 
+// owner of the top app window on screen
+// panels like Spotlight and system dialogs don't count
+pid_t windows_front_pid(void);
+
 #endif

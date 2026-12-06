@@ -80,12 +80,14 @@ static bool pid_matches(pid_t pid, const char *name) {
     return name_matches(pid, NULL, name);
 }
 
-static const struct window *find_window(const char *name) {
+// windows of pid if name is NULL else of the app called name
+static const struct window *find_window(pid_t pid, const char *name) {
     uint64_t active = spaces_active();
     const struct window *found = NULL;
     for (size_t i = 0; i < window_count; i++) {
         const struct window *w = &windows[i];
-        if (w->space == 0 || !name_matches(w->pid, w->app, name)) continue;
+        if (w->space == 0) continue;
+        if (name ? !name_matches(w->pid, w->app, name) : w->pid != pid) continue;
         if (w->space == active) return w;
         if (!found) found = w;
     }
@@ -229,19 +231,46 @@ void apps_cycle_tab(const struct config *config, bool reverse, CGEventFlags unti
     send_tab(&combo, until);
 }
 
+static void focus(struct window w) {
+    debugf("app: %s has a window on space %llu (pid %d), focusing", w.app,
+           (unsigned long long)w.space, w.pid);
+    switch_to_space_of(w.space);
+    if (!activate(w.pid)) fprintf(stderr, "phlash: cannot activate %s\n", w.app);
+}
+
 static void focus_first(char *const names[], size_t count) {
     apps_release_held();
     for (size_t i = 0; i < count; i++) {
-        const struct window *found = find_window(names[i]);
+        const struct window *found = find_window(0, names[i]);
         if (!found) continue;
-        struct window w = *found;
-        debugf("app: %s has a window on space %llu (pid %d), focusing", names[i],
-               (unsigned long long)w.space, w.pid);
-        switch_to_space_of(w.space);
-        if (!activate(w.pid)) fprintf(stderr, "phlash: cannot activate %s\n", names[i]);
+        focus(*found);
         return;
     }
     debugf("app: no window of %s or its fallbacks, doing nothing", names[0]);
+}
+
+// work queue only like the space tracking
+static pid_t current_pid;
+static pid_t previous_pid;
+
+void apps_track(void) {
+    pid_t pid = windows_front_pid();
+    if (!pid || pid == current_pid) return;
+    if (current_pid) previous_pid = current_pid;
+    current_pid = pid;
+    debugf("app: now pid %d, last pid %d", current_pid, previous_pid);
+}
+
+void apps_back(void) {
+    apps_track();
+    if (!previous_pid) return;
+    refresh_windows();
+    const struct window *found = find_window(previous_pid, NULL);
+    if (!found) {
+        printf("phlash: the last used app has no open window\n");
+        return;
+    }
+    focus(*found);
 }
 
 void apps_focus(const struct config *config, const struct binding *b) {

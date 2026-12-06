@@ -20,6 +20,15 @@ static int64_t dict_i64(CFDictionaryRef dict, CFStringRef key) {
     return value;
 }
 
+static bool is_app_window(CFDictionaryRef info) {
+    if (dict_i64(info, kCGWindowLayer) != 0) return false;
+    if (dict_double(info, kCGWindowAlpha) <= 0) return false;
+    CGRect bounds;
+    CFDictionaryRef bounds_dict = CFDictionaryGetValue(info, kCGWindowBounds);
+    if (!bounds_dict || !CGRectMakeWithDictionaryRepresentation(bounds_dict, &bounds)) return false;
+    return bounds.size.width >= MIN_WINDOW_SIZE && bounds.size.height >= MIN_WINDOW_SIZE;
+}
+
 size_t windows_get(struct window out[WINDOWS_MAX]) {
     // owner and IDs need no Screen Recording permission
     CFArrayRef list = CGWindowListCopyWindowInfo(
@@ -30,13 +39,7 @@ size_t windows_get(struct window out[WINDOWS_MAX]) {
     CFIndex n = CFArrayGetCount(list);
     for (CFIndex i = 0; i < n && count < WINDOWS_MAX; i++) {
         CFDictionaryRef info = CFArrayGetValueAtIndex(list, i);
-        if (dict_i64(info, kCGWindowLayer) != 0) continue;
-        if (dict_double(info, kCGWindowAlpha) <= 0) continue;
-
-        CGRect bounds;
-        CFDictionaryRef bounds_dict = CFDictionaryGetValue(info, kCGWindowBounds);
-        if (!bounds_dict || !CGRectMakeWithDictionaryRepresentation(bounds_dict, &bounds)) continue;
-        if (bounds.size.width < MIN_WINDOW_SIZE || bounds.size.height < MIN_WINDOW_SIZE) continue;
+        if (!is_app_window(info)) continue;
 
         struct window *w = &out[count];
         w->id = (uint32_t)dict_i64(info, kCGWindowNumber);
@@ -49,4 +52,17 @@ size_t windows_get(struct window out[WINDOWS_MAX]) {
     }
     CFRelease(list);
     return count;
+}
+
+pid_t windows_front_pid(void) {
+    CFArrayRef list = CGWindowListCopyWindowInfo(
+        kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID);
+    if (!list) return 0;
+    pid_t pid = 0;
+    for (CFIndex i = 0; i < CFArrayGetCount(list) && !pid; i++) {
+        CFDictionaryRef info = CFArrayGetValueAtIndex(list, i);
+        if (is_app_window(info)) pid = (pid_t)dict_i64(info, kCGWindowOwnerPID);
+    }
+    CFRelease(list);
+    return pid;
 }

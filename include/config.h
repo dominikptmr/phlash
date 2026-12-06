@@ -11,6 +11,7 @@ enum action_type {
     ACTION_SPACE_CYCLE,
     ACTION_DESKTOP,
     ACTION_APP,
+    ACTION_APP_BACK,
     ACTION_TAB,
     ACTION_WINDOW,
     ACTION_KEY,

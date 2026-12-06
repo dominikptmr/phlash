@@ -239,6 +239,10 @@ static const char *parse_action(char *s, struct binding *b) {
         return parse_direction(arg, b, "window needs next or prev");
     }
     if (strcmp(verb, "app") == 0) {
+        if (strcmp(arg, "back") == 0) {
+            b->action = ACTION_APP_BACK;
+            return NULL;
+        }
         b->action = ACTION_APP;
         return parse_apps(arg, b);
     }

@@ -121,6 +121,7 @@ static void print_binding(const struct binding *b) {
     const char *dir = b->reverse ? "prev" : "next";
     switch (b->action) {
     case ACTION_SPACE_BACK: printf("space back\n"); break;
+    case ACTION_APP_BACK: printf("app back\n"); break;
     case ACTION_SPACE_CYCLE: printf("space cycle%s\n", b->reverse ? " prev" : ""); break;
     case ACTION_DESKTOP: printf("desktop\n"); break;
     case ACTION_TAB: printf("tab %s\n", dir); break;
@@ -207,14 +208,14 @@ static void on_modifier_tap(uint16_t keycode) {
     if (b) run(c, b);
 }
 
-// outside space changes aren't announced so poll
-#define TRACK_INTERVAL_MS 100
+// outside space and app changes aren't announced so poll
+#define SPACE_INTERVAL_MS 100
+#define APP_INTERVAL_MS 250
 
-static void start_tracking_spaces(void) {
+static void poll_on_work(int ms, dispatch_block_t handler) {
     dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, work);
-    dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, TRACK_INTERVAL_MS * NSEC_PER_MSEC,
-                              TRACK_INTERVAL_MS / 2 * NSEC_PER_MSEC);
-    dispatch_source_set_event_handler(timer, ^{ switch_track(); });
+    dispatch_source_set_timer(timer, DISPATCH_TIME_NOW, ms * NSEC_PER_MSEC, ms / 2 * NSEC_PER_MSEC);
+    dispatch_source_set_event_handler(timer, handler);
     dispatch_resume(timer);
 }
 
@@ -345,7 +346,8 @@ int main(int argc, char *argv[]) {
     }
     // first window server query takes ~70 ms so warm up now
     spaces_active();
-    start_tracking_spaces();
+    poll_on_work(SPACE_INTERVAL_MS, ^{ switch_track(); });
+    poll_on_work(APP_INTERVAL_MS, ^{ apps_track(); });
     start_watching();
     CFNotificationCenterAddObserver(CFNotificationCenterGetDistributedCenter(), NULL,
                                     on_layout_changed,

@@ -22,6 +22,9 @@ void action_run(const struct config *config, const struct binding *b) {
     case ACTION_APP:
         apps_focus(config, b);
         break;
+    case ACTION_APP_BACK:
+        apps_back();
+        break;
     case ACTION_TAB: {
         // shift only sets direction
         CGEventFlags until = b->tap ? b->mods & TAP_MOD_MASK & ~kCGEventFlagMaskShift : 0;

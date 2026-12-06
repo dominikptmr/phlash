@@ -7,6 +7,11 @@
 
 void apps_focus(const struct config *config, const struct binding *b);
 
+// call regularly on the work queue
+void apps_track(void);
+
+void apps_back(void);
+
 // call before other actions and on exit
 void apps_release_held(void);
 
