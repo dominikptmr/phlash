@@ -129,8 +129,8 @@ Afterwards, `launchctl remove local.phlash.debug` and `scripts/install.sh`.
 
 - **Shortcuts stopped working:** check the log. If something reset the caps
   lock mapping, phlash restores it within a second and logs it.
-- **An app key does nothing:** the app has no open window, or the name doesn't
-  match `~/.local/bin/phlash --list`.
+- **An app key does nothing:** the app has no open window (windows smaller than
+  150 px don't count), or the name doesn't match `~/.local/bin/phlash --list`.
 - **Accessibility is asked after every install:** allow `codesign` to use the
   `phlash-cert` key.
 - **`already running`:** only one phlash can run; stop the background copy first
