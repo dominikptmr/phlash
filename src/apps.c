@@ -95,25 +95,19 @@ static const struct window *find_window(pid_t pid, const char *name) {
 }
 
 static pid_t frontmost_pid(void) {
+    pid_t pid = windows_front_pid();
+    if (pid) return pid;
+
+    // fallback when no app window is on screen
     AXUIElementRef system = AXUIElementCreateSystemWide();
     CFTypeRef app = NULL;
-    pid_t pid = 0;
     if (AXUIElementCopyAttributeValue(system, kAXFocusedApplicationAttribute, &app) ==
             kAXErrorSuccess && app) {
         AXUIElementGetPid((AXUIElementRef)app, &pid);
         CFRelease(app);
     }
     CFRelease(system);
-    if (pid) return pid;
-
-    // fallback when AX reports no front app
-    uint64_t active = spaces_active();
-    for (size_t i = 0; i < window_count; i++) {
-        if (windows[i].space != active) continue;
-        debugf("app: no front app from AX, using %s (pid %d)", windows[i].app, windows[i].pid);
-        return windows[i].pid;
-    }
-    return 0;
+    return pid;
 }
 
 static const char *front_name(char *const names[], size_t count, pid_t *pid_out) {
