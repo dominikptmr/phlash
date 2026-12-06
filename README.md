@@ -23,7 +23,7 @@ Space switching uses
 2. System Settings → Privacy & Security → Accessibility: enable `phlash`.
 3. Optional, to run `phlash` from terminal: add `~/.local/bin` to your PATH once
    ```
-   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc`
+   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
    ```
 
 The install creates an empty `~/.config/phlash/config`.
@@ -33,8 +33,8 @@ The install creates an empty `~/.config/phlash/config`.
 Put this into `~/.config/phlash/config`:
 
 ```
-# jump back and forth between the last two used spaces
-hyper : space back
+# jump back and forth between the last two used apps
+hyper : app back
 # cycle through tabs
 shift - hyper : tab next
 
@@ -86,6 +86,7 @@ hyper [- <mod> ...] - <key>   hold hyper (and mods), press key
 
 Actions
 app <name> [| <name> ...]   first of these apps with an open window; again = next tab
+app back                    last used app, at its last used window
 desktop                     first space of this display without a fullscreen app
 space back                  last used space
 space cycle [prev]          next / previous space of this display, wrapping around
@@ -98,7 +99,7 @@ Settings
 set tab <shortcut>                                 next-tab shortcut for all apps (default: ctrl-tab)
 set tab <shortcut> | none for <app> [| <app> ...]  override for these apps, none = off
 set tap-ms <50-1000>                               max press time for a tap, in ms (default: 300)
-set app-window-mod <mods> | none                   hyper - these - an app key cycles its windows (default: none)
+set app-window-mod <mods> | none                   hyper - these - an app key cycles the windows of the line's apps (default: none)
 ```
 
 ## Usage
@@ -109,9 +110,20 @@ set app-window-mod <mods> | none                   hyper - these - an app key cy
 | List spaces and apps | `~/.local/bin/phlash --list` |
 | Restart | `launchctl kickstart -k gui/$(id -u)/local.phlash` |
 | Log | `tail -f ~/Library/Logs/phlash.log` |
-| Debug log | stop phlash with `launchctl bootout gui/$(id -u)/local.phlash`, then run `~/.local/bin/phlash --debug` |
+| Debug log | see [Debug log](#debug-log) |
 | Update | `git pull && scripts/install.sh` |
 | Uninstall | `scripts/uninstall.sh` |
+
+## Debug log
+
+A terminal has no Accessibility permission, so let launchd start the debug copy:
+
+```
+launchctl bootout gui/$(id -u)/local.phlash
+launchctl submit -l local.phlash.debug -o ~/Library/Logs/phlash-debug.log -e ~/Library/Logs/phlash-debug.log -- ~/.local/bin/phlash --debug
+```
+
+Afterwards, `launchctl remove local.phlash.debug` and `scripts/install.sh`.
 
 ## Troubleshooting
 
@@ -122,9 +134,11 @@ set app-window-mod <mods> | none                   hyper - these - an app key cy
 - **Accessibility is asked after every install:** allow `codesign` to use the
   `phlash-cert` key.
 - **`already running`:** only one phlash can run; stop the background copy first
-  (see Debug log). Start it again with `scripts/install.sh`.
-- **Spaces switch with the macOS animation on multiple displays:** instant
-  switching only works on the display under the mouse pointer.
+  with `launchctl bootout gui/$(id -u)/local.phlash`, start it again with
+  `scripts/install.sh`.
+- **Multiple displays:** instant switching only works on the display under the
+  mouse pointer. With the pointer elsewhere, app keys use the macOS animation and
+  space actions do nothing.
 
 ## License
 
